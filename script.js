@@ -65,23 +65,20 @@ function analyse(text) {
 if (typeof document !== "undefined") {
   const input = document.getElementById("url");
   const box = document.getElementById("result");
+  const button = document.querySelector("button");
   const MESSAGES = {
-    genuine: "✅ Looks GENUINE (no strong warning signs)",
+    genuine: "✅ Looks GENUINE",
     suspicious: "⚠️ SUSPICIOUS link. Verify before opening",
     phishing: "🚨 Likely a PHISHING (cyber attack) link. Do not open",
   };
 
-  input.addEventListener("input", () => { box.hidden = true; });
-
-  document.getElementById("form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const result = analyse(input.value);
+  function show(type, text, reasons = []) {
     box.replaceChildren();
-    box.className = result ? result.level : "error";
-    box.textContent = result ? `${MESSAGES[result.level]} (risk score: ${result.score}/100)` : "Please paste a valid link.";
-    if (result && result.reasons.length) {
+    box.className = type;
+    box.textContent = text;
+    if (reasons.length) {
       const list = document.createElement("ul");
-      for (const reason of result.reasons) {
+      for (const reason of reasons) {
         const item = document.createElement("li");
         item.textContent = reason;
         list.appendChild(item);
@@ -89,6 +86,38 @@ if (typeof document !== "undefined") {
       box.appendChild(list);
     }
     box.hidden = false;
+  }
+
+  // Ask the Python model. Returns null when it is not running (for example on GitHub Pages).
+  async function askModel(link) {
+    try {
+      const response = await fetch("check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: link }),
+      });
+      const data = await response.json();
+      return data.result || data.error ? data : null;
+    } catch {
+      return null;
+    }
+  }
+
+  input.addEventListener("input", () => { box.hidden = true; });
+
+  document.getElementById("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const link = input.value;
+    const rules = analyse(link);
+    if (!rules) return show("error", "Please paste a valid link.");
+
+    button.disabled = true;
+    const model = await askModel(link);
+    button.disabled = false;
+
+    if (model && model.error) show("error", model.error);
+    else if (model) show(model.result, `${MESSAGES[model.result]} (ML model, phishing score: ${model.score}%)`);
+    else show(rules.level, `${MESSAGES[rules.level]} (rule check, risk score: ${rules.score}/100)`, rules.reasons);
   });
 }
 
