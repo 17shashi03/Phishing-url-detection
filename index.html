@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phishing URL Detector</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="card">
+    <div class="logo">🛡️</div>
+    <h1>Phishing URL Detector</h1>
+    <p>Paste a link to check it. The link is never opened.</p>
+    <form id="form">
+      <input id="url" type="text" placeholder="https://example.com" autocomplete="off" required>
+      <button type="submit">Check link</button>
+    </form>
+    <div id="result" role="status" hidden></div>
+    <small>Rule-based student project. It can be wrong and is not a safety guarantee.</small>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
